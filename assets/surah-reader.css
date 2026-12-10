@@ -4,10 +4,10 @@
   gap: 6px;
   min-height: 44px;
   color: var(--accent);
-  font-size: 19px;
+  font-size: 17px;
 }
 
-.back-link .icon {
+.back-link .ic {
   width: 19px;
   height: 19px;
 }
@@ -39,7 +39,7 @@ main {
 .surah-index {
   margin: 0 0 8px;
   color: var(--accent);
-  font-size: 16px;
+  font-size: 14px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -47,21 +47,21 @@ main {
 .surah-name {
   margin: 0;
   font-family: "Scheherazade New", serif;
-  font-size: 52px;
+  font-size: 46px;
   font-weight: 400;
   line-height: 1.35;
 }
 
 .surah-latin {
   margin: 4px 0 0;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.3;
 }
 
 .surah-meta {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .ayah-list {
@@ -105,7 +105,7 @@ main {
 
 .ayah-number {
   color: var(--accent);
-  font-size: 18px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -115,10 +115,10 @@ main {
   gap: 4px;
   min-height: 40px;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 16px;
 }
 
-.tafsir-toggle .icon {
+.tafsir-toggle .ic {
   width: 15px;
   height: 15px;
   transition: transform 0.18s ease;
@@ -128,7 +128,7 @@ main {
   color: var(--accent);
 }
 
-.tafsir-toggle[aria-expanded="true"] .icon {
+.tafsir-toggle[aria-expanded="true"] .ic {
   transform: rotate(180deg);
 }
 
@@ -206,7 +206,8 @@ main {
   display: inline-flex;
 }
 
-.eye-button .icon {
+.eye-button .ic,
+.nav-item .ic {
   width: 18px;
   height: 18px;
 }
@@ -245,11 +246,6 @@ main {
   color: var(--accent);
 }
 
-.nav-item .icon {
-  width: 18px;
-  height: 18px;
-}
-
 .nav-item:last-child {
   text-align: right;
 }
@@ -266,13 +262,13 @@ main {
 
 .nav-kicker {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .nav-name {
-  font-size: 19px;
+  font-size: 17px;
 }
 
 .nav-disabled {
@@ -285,16 +281,46 @@ main {
   margin-top: 18px;
 }
 
+.to-top-float {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 14px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.to-top-float[hidden] {
+  display: none;
+}
+
+.to-top-float:hover,
+.to-top-float:focus-visible {
+  background: var(--accent);
+}
+
+.to-top-float .ic {
+  width: 18px;
+  height: 18px;
+}
+
 .to-top a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 16px;
 }
 
-.to-top .icon {
+.to-top .ic {
   width: 16px;
   height: 16px;
 }
@@ -309,7 +335,7 @@ main {
   }
 
   .surah-name {
-    font-size: 64px;
+    font-size: 56px;
   }
 
   .ayah {

@@ -10,21 +10,13 @@
     layer.innerHTML =
         '<div class="menu-dropdown" hidden>' +
         '<div class="menu-view menu-main">' +
-        '<button class="menu-item" type="button" data-menu-view="search"><span class="icon icon-search" aria-hidden="true"></span><span>Cari</span></button>' +
-        '<button class="menu-item" type="button" data-menu-view="bookmarks"><span class="icon icon-bookmarks" aria-hidden="true"></span><span>Bookmark</span></button>' +
-        '<button class="menu-item" type="button" data-menu-view="settings"><span class="icon icon-settings" aria-hidden="true"></span><span>Pengaturan</span></button>' +
+        '<button class="menu-item" type="button" data-menu-view="random"><span class="ic ic-reset" aria-hidden="true"></span><span>Acak Ayat</span></button>' +
+        '<button class="menu-item" type="button" data-menu-view="search"><span class="ic ic-search" aria-hidden="true"></span><span>Cari</span></button>' +
+        '<button class="menu-item" type="button" data-menu-view="bookmarks"><span class="ic ic-bookmarks" aria-hidden="true"></span><span>Bookmark</span></button>' +
+        '<button class="menu-item" type="button" data-menu-view="settings"><span class="ic ic-settings" aria-hidden="true"></span><span>Pengaturan</span></button>' +
         '<a class="menu-item" href="' +
         infoPath +
-        '"><span class="icon icon-information" aria-hidden="true"></span><span>Info</span></a>' +
-        "</div>" +
-        '<div class="menu-view menu-search" hidden>' +
-        '<p class="menu-title">Cari</p>' +
-        '<div class="menu-search-row">' +
-        '<input id="ayah-search" type="search" inputmode="numeric" placeholder="Contoh: 2.255" autocomplete="off" aria-label="Cari">' +
-        '<button class="menu-ok" id="ayah-ok" type="button" disabled>Cari</button>' +
-        "</div>" +
-        '<p class="menu-hint" id="ayah-hint">Ketik surah.ayat, misalnya 2.255.</p>' +
-        '<ul class="suggestions" id="ayah-suggestions" hidden></ul>' +
+        '"><span class="ic ic-information" aria-hidden="true"></span><span>Info</span></a>' +
         "</div>" +
         '<div class="menu-view menu-bookmarks" hidden>' +
         '<p class="menu-title">Bookmark</p>' +
@@ -39,12 +31,12 @@
         '<p class="settings-label">Akun</p>' +
         '<div class="account-panel">' +
         '<div class="account-signed" id="account-signed" hidden>' +
-        '<span class="icon icon-person account-signed-icon" aria-hidden="true"></span>' +
+        '<span class="ic ic-person account-signed-icon" aria-hidden="true"></span>' +
         '<span class="account-signed-name" id="account-signed-name"></span>' +
         '<button class="account-logout" id="account-logout" type="button">Keluar</button>' +
         "</div>" +
         '<form class="account-form" id="account-form">' +
-        '<input class="account-input" id="account-input" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Nama atau kode identitas" aria-label="Nama atau kode identitas">' +
+        '<input class="account-input" id="account-input" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Nama Identitas" aria-label="Nama Identitas">' +
         '<button class="account-submit" id="account-submit" type="submit">Masuk</button>' +
         "</form>" +
         '<p class="account-warning" id="account-warning" hidden>Mohon jangan gunakan alamat Email</p>' +
@@ -56,8 +48,14 @@
         '<button class="mode-option" type="button" data-mode="hafalan" aria-pressed="false">Hafalan</button>' +
         "</div>" +
         '<div class="hafalan-options" hidden>' +
-        '<label class="check-row"><input type="checkbox" id="blur-arab"> <span>Arab</span></label>' +
-        '<label class="check-row"><input type="checkbox" id="blur-translation"> <span>Terjemahan</span></label>' +
+        '<button class="switch-row" type="button" id="switch-arab" aria-pressed="false">' +
+        "<span>Sembunyikan Arab</span>" +
+        '<span class="switch-track" aria-hidden="true"></span>' +
+        "</button>" +
+        '<button class="switch-row" type="button" id="switch-translation" aria-pressed="false">' +
+        "<span>Sembunyikan terjemahan</span>" +
+        '<span class="switch-track" aria-hidden="true"></span>' +
+        "</button>" +
         "</div>" +
         '<p class="settings-label settings-label-gap">Tampilan</p>' +
         '<button class="settings-action" id="open-size" type="button">Atur ukuran huruf</button>' +
@@ -69,7 +67,7 @@
         '<section class="size-sheet" role="dialog" aria-modal="true" aria-label="Atur ukuran huruf">' +
         '<div class="size-head">' +
         '<button class="size-back" id="size-back" type="button" aria-label="Kembali">' +
-        '<span class="icon icon-chevron-back" aria-hidden="true"></span>' +
+        '<span class="ic ic-chevron-back" aria-hidden="true"></span>' +
         "</button>" +
         '<h2 class="size-title">Atur ukuran huruf</h2>' +
         "</div>" +
@@ -88,24 +86,55 @@
         "</div>" +
         "</div>" +
         "</section>" +
+        "</div>" +
+        '<div class="random-backdrop" hidden>' +
+        '<section class="random-dialog" role="dialog" aria-modal="true" aria-label="Acak Ayat">' +
+        '<button class="random-close" id="random-close" type="button" aria-label="Tutup">' +
+        '<span class="ic ic-close" aria-hidden="true"></span>' +
+        "</button>" +
+        '<div class="random-spinner" id="random-spinner" aria-hidden="true">' +
+        '<span class="random-ring"></span>' +
+        '<span class="ic ic-reset random-rest"></span>' +
+        "</div>" +
+        '<p class="random-text" id="random-text">Mencari ayat...</p>' +
+        '<div class="random-actions" id="random-actions" hidden>' +
+        '<button class="random-open" id="random-open" type="button">Buka</button>' +
+        '<button class="random-again" id="random-again" type="button">Acak lagi</button>' +
+        "</div>" +
+        "</section>" +
+        "</div>" +
+        '<div class="search-backdrop" hidden>' +
+        '<section class="search-panel" role="dialog" aria-modal="true" aria-label="Cari">' +
+        '<div class="search-head">' +
+        '<h2 class="search-title">Cari</h2>' +
+        '<button class="search-close" id="search-close" type="button" aria-label="Tutup">' +
+        '<span class="ic ic-close" aria-hidden="true"></span>' +
+        "</button>" +
+        "</div>" +
+        '<div class="search-body">' +
+        '<input class="search-input" id="search-input" type="search" autocomplete="off" placeholder="Yasin, 36, atau Yasin.01" aria-label="Cari surah atau ayat">' +
+        '<p class="search-hint" id="search-hint">Contoh:<br><strong>Yasin</strong> — nama surah<br><strong>36</strong> — nomor surah<br><strong>36.1</strong> atau <strong>Yasin.01</strong> — surah + ayat</p>' +
+        '<ul class="search-results" id="search-results"></ul>' +
+        "</div>" +
+        "</section>" +
         "</div>";
     document.body.appendChild(layer);
 
     const dropdown = layer.querySelector(".menu-dropdown");
     const mainView = layer.querySelector(".menu-main");
-    const searchView = layer.querySelector(".menu-search");
     const bookmarksView = layer.querySelector(".menu-bookmarks");
     const bookmarkList = layer.querySelector("#bookmark-list");
     const bookmarkHint = layer.querySelector("#bookmark-hint");
-    const input = layer.querySelector("#ayah-search");
-    const okButton = layer.querySelector("#ayah-ok");
-    const hint = layer.querySelector("#ayah-hint");
-    const suggestions = layer.querySelector("#ayah-suggestions");
+    const searchBackdrop = layer.querySelector(".search-backdrop");
+    const searchClose = layer.querySelector("#search-close");
+    const searchInput = layer.querySelector("#search-input");
+    const searchHint = layer.querySelector("#search-hint");
+    const searchResults = layer.querySelector("#search-results");
     const backdrop = layer.querySelector(".settings-backdrop");
     const settingsClose = layer.querySelector("#settings-close");
     const hafalanOptions = layer.querySelector(".hafalan-options");
-    const blurArab = layer.querySelector("#blur-arab");
-    const blurTranslation = layer.querySelector("#blur-translation");
+    const toggleArab = layer.querySelector("#switch-arab");
+    const toggleTranslation = layer.querySelector("#switch-translation");
     const openSizeButton = layer.querySelector("#open-size");
     const sizeBackdrop = layer.querySelector(".size-backdrop");
     const sizeBack = layer.querySelector("#size-back");
@@ -113,6 +142,13 @@
     const sizeRange = layer.querySelector("#size-range");
     const sizeTicks = layer.querySelector("#size-ticks");
     const sizeValue = layer.querySelector("#size-value");
+    const randomBackdrop = layer.querySelector(".random-backdrop");
+    const randomClose = layer.querySelector("#random-close");
+    const randomSpinner = layer.querySelector("#random-spinner");
+    const randomText = layer.querySelector("#random-text");
+    const randomActions = layer.querySelector("#random-actions");
+    const randomOpen = layer.querySelector("#random-open");
+    const randomAgain = layer.querySelector("#random-again");
     const accountSigned = layer.querySelector("#account-signed");
     const accountSignedName = layer.querySelector("#account-signed-name");
     const accountForm = layer.querySelector("#account-form");
@@ -137,8 +173,8 @@
         arab: 34,
         translation: 22,
         tafsir: 20,
-        blurArab: false,
-        blurTranslation: false,
+        blurArab: true,
+        blurTranslation: true,
     };
 
     function escapeHtml(value) {
@@ -178,7 +214,7 @@
         } catch (error) {
             loaded.mode = defaults.mode;
         }
-        return {
+        const settings = {
             mode: loaded.mode || defaults.mode,
             arab: loaded.arab || defaults.arab,
             translation: loaded.translation || defaults.translation,
@@ -186,6 +222,11 @@
             blurArab: Boolean(loaded.blurArab),
             blurTranslation: Boolean(loaded.blurTranslation),
         };
+        if (!settings.blurArab && !settings.blurTranslation) {
+            settings.blurArab = true;
+            settings.blurTranslation = true;
+        }
+        return settings;
     }
 
     const settings = loadSettings();
@@ -253,8 +294,11 @@
         }
 
         hafalanOptions.hidden = !hafalan;
-        blurArab.checked = settings.blurArab;
-        blurTranslation.checked = settings.blurTranslation;
+        const bothHidden = settings.blurArab && settings.blurTranslation;
+        toggleArab.setAttribute("aria-pressed", String(settings.blurArab));
+        toggleTranslation.setAttribute("aria-pressed", String(settings.blurTranslation));
+        toggleArab.disabled = !bothHidden && settings.blurArab;
+        toggleTranslation.disabled = !bothHidden && settings.blurTranslation;
         applySizeField();
 
         modeButtons.forEach(function (button) {
@@ -268,17 +312,28 @@
             const block = eye.closest(".ayah");
             const open = Boolean(block && block.classList.contains(type + "-open"));
             const label = type === "arab" ? "teks Arab" : "terjemahan";
-            eye.querySelector(".icon").className = "icon " + (open ? "icon-eye-off" : "icon-eye");
+            eye.querySelector(".ic").className = "ic " + (open ? "ic-eye-off" : "ic-eye");
             eye.setAttribute("aria-pressed", String(open));
             eye.setAttribute("aria-label", (open ? "Sembunyikan " : "Tampilkan ") + label + " ayat ini");
         });
     }
 
+    function positionMenu() {
+        const header = document.querySelector(".site-header");
+        if (!header) {
+            return;
+        }
+        const headerRect = header.getBoundingClientRect();
+        const buttonRect = menuButton.getBoundingClientRect();
+        dropdown.style.top = Math.max(0, headerRect.bottom) + "px";
+        dropdown.style.right = Math.max(0, document.documentElement.clientWidth - buttonRect.right) + "px";
+    }
+
     function openMenu() {
+        positionMenu();
         dropdown.hidden = false;
         menuButton.setAttribute("aria-expanded", "true");
         mainView.hidden = false;
-        searchView.hidden = true;
         bookmarksView.hidden = true;
     }
 
@@ -286,6 +341,22 @@
         dropdown.hidden = true;
         menuButton.setAttribute("aria-expanded", "false");
     }
+
+    window.addEventListener(
+        "scroll",
+        function () {
+            if (!dropdown.hidden) {
+                positionMenu();
+            }
+        },
+        { passive: true },
+    );
+
+    window.addEventListener("resize", function () {
+        if (!dropdown.hidden) {
+            positionMenu();
+        }
+    });
 
     function openSettings() {
         closeMenu();
@@ -324,8 +395,12 @@
         const name = account ? account.getName() : "";
         const items = account ? account.getState().bookmarks : [];
         if (!name) {
-            bookmarkList.innerHTML = "";
-            bookmarkHint.textContent = "Masuk lewat Pengaturan → Akun untuk menyimpan bookmark.";
+            bookmarkList.innerHTML =
+                '<li class="bookmark-item">' +
+                '<span class="bookmark-login-text">login untuk menyimpan bookmark</span>' +
+                '<button class="login-button" type="button">login</button>' +
+                "</li>";
+            bookmarkHint.textContent = "";
             return;
         }
         if (!items.length) {
@@ -359,7 +434,7 @@
                     escapeHtml(surahName) +
                     " ayat " +
                     item.ayah +
-                    '"><span class="icon icon-close" aria-hidden="true"></span></button>' +
+                    '"><span class="ic ic-close" aria-hidden="true"></span></button>' +
                     "</li>"
                 );
             })
@@ -385,135 +460,294 @@
         openSizeButton.focus();
     }
 
-    function parseInput(value) {
-        const match = String(value)
-            .trim()
-            .match(/^(\d{1,3})\s*\.\s*(\d{1,3})$/);
-        if (!match) {
-            return null;
-        }
-        const surah = Number(match[1]);
-        const ayah = Number(match[2]);
-        if (surah < 1 || surah > 114) {
-            return { surah: surah, ayah: ayah, valid: false, message: "Surah harus 1–114." };
-        }
-        const count = Quran.surahs[surah - 1][3];
-        if (ayah < 1 || ayah > count) {
-            return {
-                surah: surah,
-                ayah: ayah,
-                valid: false,
-                message: "Surah " + surah + " hanya " + count + " ayat.",
-            };
-        }
-        return {
-            surah: surah,
-            ayah: ayah,
-            valid: true,
-            message: Quran.surahs[surah - 1][2] + ", ayat " + ayah + ".",
-        };
+    let randomTarget = null;
+    let randomTick = 0;
+    let randomFinish = 0;
+
+    function randomPick() {
+        const surah = Quran.surahs[Math.floor(Math.random() * Quran.surahs.length)];
+        const ayah = 1 + Math.floor(Math.random() * surah[3]);
+        return { surah: surah[0], name: surah[2], ayah: ayah };
     }
 
-    function suggest(value) {
-        const raw = String(value).trim();
-        let surah = 0;
-        let prefix = "";
-        let match = raw.match(/^(\d{1,3})\s*\.\s*(\d{0,3})$/);
-        if (match) {
-            surah = Number(match[1]);
-            prefix = match[2];
-        } else {
-            match = raw.match(/^(\d{1,3})$/);
-            if (!match) {
-                return [];
-            }
-            surah = Number(match[1]);
-        }
-        if (surah < 1 || surah > 114) {
-            return [];
-        }
-        const count = Quran.surahs[surah - 1][3];
-        const list = [];
-        for (let ayah = 1; ayah <= count; ayah += 1) {
-            if (String(ayah).indexOf(prefix) === 0) {
-                list.push({ surah: surah, ayah: ayah });
-            }
-        }
-        return list;
+    function randomLabel(item) {
+        return item.name + " \u00b7 Ayat " + item.ayah;
     }
 
-    function renderSuggestions() {
-        const items = suggest(input.value);
-        if (!items.length) {
-            suggestions.hidden = true;
-            suggestions.innerHTML = "";
-            return;
-        }
-        suggestions.innerHTML = items
-            .map(function (item) {
-                return (
-                    '<li><button class="suggestion" type="button" data-value="' +
-                    item.surah +
-                    "." +
-                    item.ayah +
-                    '">' +
-                    '<span class="suggestion-number">' +
-                    item.surah +
-                    "." +
-                    item.ayah +
-                    "</span>" +
-                    "</button></li>"
-                );
-            })
-            .join("");
-        suggestions.hidden = false;
+    function clearRandomTimers() {
+        window.clearInterval(randomTick);
+        window.clearTimeout(randomFinish);
+        randomTick = 0;
+        randomFinish = 0;
     }
 
-    function updateSearch() {
-        const value = input.value.trim();
-        const parsed = parseInput(value);
-        const match = value.match(/^(\d{1,3})(?:\s*\.\s*\d{0,3})?$/);
-        const surahNumber = match ? Number(match[1]) : 0;
-        const surah = surahNumber >= 1 && surahNumber <= 114 ? Quran.surahs[surahNumber - 1] : null;
-        okButton.disabled = !parsed || !parsed.valid;
-        if (!value) {
-            hint.textContent = "Ketik surah.ayat, misalnya 2.255.";
-        } else if (parsed) {
-            hint.textContent = surah[2] + ": " + surah[3] + " ayat. Ayat " + parsed.ayah + " dipilih.";
-        } else if (surah) {
-            hint.textContent = surah[2] + ": " + surah[3] + " ayat. Pilih nomor ayat.";
-        } else {
-            hint.textContent = "Ketik surah.ayat, misalnya 2.255.";
-        }
-        renderSuggestions();
+    function startRandom() {
+        clearRandomTimers();
+        randomTarget = randomPick();
+        randomActions.hidden = true;
+        randomSpinner.classList.remove("is-done");
+        randomSpinner.classList.add("is-spinning");
+        randomText.textContent = "Mencari ayat...";
+        randomTick = window.setInterval(function () {
+            randomText.textContent = randomLabel(randomPick());
+        }, 55);
+        randomFinish = window.setTimeout(function () {
+            clearRandomTimers();
+            randomSpinner.classList.remove("is-spinning");
+            randomSpinner.classList.add("is-done");
+            randomText.textContent = randomLabel(randomTarget);
+            randomActions.hidden = false;
+        }, 1400);
     }
 
-    function goToAyah() {
-        const parsed = parseInput(input.value);
-        if (!parsed || !parsed.valid) {
-            return;
-        }
+    function openRandom() {
         closeMenu();
+        randomBackdrop.hidden = false;
+        startRandom();
+        randomClose.focus();
+    }
+
+    function closeRandom() {
+        clearRandomTimers();
+        randomBackdrop.hidden = true;
+        randomSpinner.classList.remove("is-spinning");
+        randomSpinner.classList.remove("is-done");
+        menuButton.focus();
+    }
+
+    function openRandomTarget() {
+        if (!randomTarget) {
+            return;
+        }
+        const target = randomTarget;
         const isReader = Boolean(document.getElementById("reader"));
         const currentSurah = Number(new URLSearchParams(window.location.search).get("surah"));
         if (
             isReader &&
-            currentSurah === parsed.surah &&
+            currentSurah === target.surah &&
             typeof Quran.focusAyah === "function" &&
-            Quran.focusAyah(parsed.ayah)
+            Quran.focusAyah(target.ayah)
         ) {
+            closeRandom();
             window.history.pushState(
                 null,
                 "",
-                "?surah=" + parsed.surah + "&ayah=" + parsed.ayah + "#ayah-" + parsed.ayah,
+                "?surah=" + target.surah + "&ayah=" + target.ayah + "#ayah-" + target.ayah,
             );
             return;
         }
-        if (isReader) {
-            window.location.href = "?surah=" + parsed.surah + "&ayah=" + parsed.ayah + "#ayah-" + parsed.ayah;
+        closeRandom();
+        window.location.href = isReader
+            ? "?surah=" + target.surah + "&ayah=" + target.ayah + "#ayah-" + target.ayah
+            : Quran.surahPath(target.surah, target.ayah);
+    }
+
+    function normalizeSearch(value) {
+        return String(value)
+            .toLowerCase()
+            .replace(/['’`]/g, "")
+            .replace(/-/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function resolveSurahByName(value) {
+        const raw = String(value).trim();
+        if (!raw) {
+            return [];
+        }
+        if (/^\d{1,3}$/.test(raw)) {
+            const number = Number(raw);
+            return number >= 1 && number <= 114 ? [number] : [];
+        }
+        const normalized = normalizeSearch(raw);
+        const compact = normalized.replace(/\s+/g, "");
+        const exact = [];
+        const partial = [];
+        Quran.surahs.forEach(function (surah) {
+            const latin = normalizeSearch(surah[2]);
+            const latinCompact = latin.replace(/\s+/g, "");
+            if (latin === normalized || latinCompact === compact) {
+                exact.push(surah[0]);
+            } else if (
+                latin.indexOf(normalized) !== -1 ||
+                latinCompact.indexOf(compact) !== -1 ||
+                String(surah[1]).indexOf(raw) !== -1
+            ) {
+                partial.push(surah[0]);
+            }
+        });
+        return exact.length ? exact : partial;
+    }
+
+    function searchRef(value) {
+        const raw = String(value).trim();
+        const numeric = raw.match(/^(\d{1,3})\s*[.:,\- ]\s*(\d{1,3})$/);
+        if (numeric) {
+            const surah = Number(numeric[1]);
+            const ayah = Number(numeric[2]);
+            if (surah < 1 || surah > 114) {
+                return { error: "Nomor surah harus 1–114." };
+            }
+            const count = Quran.surahs[surah - 1][3];
+            if (ayah < 1 || ayah > count) {
+                return { error: "Surah " + surah + " hanya sampai ayat " + count + "." };
+            }
+            return { surah: surah, ayah: ayah };
+        }
+        const named = raw.match(/^(.+?)\s*[.:]\s*(\d{1,3})$/);
+        if (!named) {
+            return null;
+        }
+        const surahs = resolveSurahByName(named[1].trim());
+        if (!surahs.length) {
+            return { error: "Nama surah tidak ditemukan." };
+        }
+        if (surahs.length > 1) {
+            return { error: "Nama surah lebih dari satu. Pilih salah satu.", matches: surahs };
+        }
+        const surah = surahs[0];
+        const ayah = Number(named[2]);
+        const count = Quran.surahs[surah - 1][3];
+        if (ayah < 1 || ayah > count) {
+            return { error: "Surah " + surah + " hanya sampai ayat " + count + "." };
+        }
+        return { surah: surah, ayah: ayah };
+    }
+
+    function searchSurahs(query) {
+        const raw = String(query).trim();
+        if (!raw) {
+            return [];
+        }
+        if (/^\d{1,3}$/.test(raw)) {
+            const number = Number(raw);
+            if (number < 1 || number > 114) {
+                return [];
+            }
+            const prefix = String(number);
+            return Quran.surahs
+                .filter(function (surah) {
+                    return String(surah[0]).indexOf(prefix) === 0;
+                })
+                .slice(0, 30);
+        }
+        return resolveSurahByName(raw)
+            .slice(0, 30)
+            .map(function (number) {
+                return Quran.surahs[number - 1];
+            });
+    }
+
+    function searchResultRow(surah, ayah) {
+        const data = Quran.surahs[surah - 1];
+        const isAyah = Boolean(ayah);
+        return (
+            '<li><button class="search-result" type="button" data-surah="' +
+            surah +
+            '" data-ayah="' +
+            (ayah || "") +
+            '">' +
+            '<span class="search-result-number">' +
+            (isAyah ? surah + ":" + ayah : surah) +
+            "</span>" +
+            '<span class="search-result-copy">' +
+            '<span class="search-result-name">' +
+            escapeHtml(data[2]) +
+            "</span>" +
+            '<span class="search-result-meta">' +
+            (isAyah ? "Ayat " + ayah + " dari " + data[3] : data[3] + " ayat") +
+            "</span>" +
+            "</span>" +
+            '<span class="search-result-arabic" lang="ar" dir="rtl">' +
+            escapeHtml(data[1]) +
+            "</span>" +
+            "</button></li>"
+        );
+    }
+
+    function showSearchGuide() {
+        searchHint.innerHTML =
+            "Contoh:<br>" +
+            "<strong>Yasin</strong> — nama surah<br>" +
+            "<strong>36</strong> — nomor surah<br>" +
+            "<strong>36.1</strong> atau <strong>Yasin.01</strong> — surah + ayat";
+    }
+
+    function renderSearch() {
+        const value = searchInput.value.trim();
+        if (!value) {
+            showSearchGuide();
+            searchResults.innerHTML = "";
             return;
         }
-        window.location.href = Quran.surahPath(parsed.surah, parsed.ayah);
+        const ref = searchRef(value);
+        const surahs = searchSurahs(value);
+        let html = "";
+        let hint = "";
+        if (ref && ref.error) {
+            hint = ref.error;
+            if (ref.matches && ref.matches.length) {
+                html = ref.matches
+                    .map(function (number) {
+                        return searchResultRow(number, 0);
+                    })
+                    .join("");
+            }
+        } else if (ref) {
+            html = searchResultRow(ref.surah, ref.ayah);
+            hint = Quran.surahs[ref.surah - 1][2] + ", ayat " + ref.ayah + ".";
+        } else if (surahs.length) {
+            html = surahs
+                .map(function (surah) {
+                    return searchResultRow(surah[0], 0);
+                })
+                .join("");
+            hint = surahs.length + " surah ditemukan.";
+        } else if (/^\d{1,3}$/.test(value)) {
+            hint = "Nomor surah harus 1–114.";
+        } else {
+            hint = "Tidak ditemukan. Coba nama surah, nomor surah, atau nama.ayat.";
+        }
+        searchHint.textContent = hint;
+        searchResults.innerHTML = html;
+    }
+
+    function openSearch() {
+        closeMenu();
+        searchInput.value = "";
+        renderSearch();
+        searchBackdrop.hidden = false;
+        searchInput.focus();
+    }
+
+    function closeSearch() {
+        searchBackdrop.hidden = true;
+        menuButton.focus();
+    }
+
+    function openSearchTarget(surah, ayah) {
+        closeSearch();
+        const isReader = Boolean(document.getElementById("reader"));
+        const currentSurah = Number(new URLSearchParams(window.location.search).get("surah"));
+        if (isReader && currentSurah === surah) {
+            if (!ayah) {
+                window.scrollTo(0, 0);
+                window.history.pushState(null, "", "?surah=" + surah);
+                return;
+            }
+            if (typeof Quran.focusAyah === "function" && Quran.focusAyah(ayah)) {
+                window.history.pushState(
+                    null,
+                    "",
+                    "?surah=" + surah + "&ayah=" + ayah + "#ayah-" + ayah,
+                );
+                return;
+            }
+        }
+        window.location.href = isReader
+            ? "?surah=" + surah + (ayah ? "&ayah=" + ayah + "#ayah-" + ayah : "")
+            : Quran.surahPath(surah, ayah);
     }
 
     menuButton.addEventListener("click", function () {
@@ -524,17 +758,12 @@
         }
     });
 
-    layer.querySelector('[data-menu-view="search"]').addEventListener("click", function () {
-        mainView.hidden = true;
-        searchView.hidden = false;
-        bookmarksView.hidden = true;
-        input.focus();
-        updateSearch();
-    });
+    layer.querySelector('[data-menu-view="random"]').addEventListener("click", openRandom);
+
+    layer.querySelector('[data-menu-view="search"]').addEventListener("click", openSearch);
 
     layer.querySelector('[data-menu-view="bookmarks"]').addEventListener("click", function () {
         mainView.hidden = true;
-        searchView.hidden = true;
         bookmarksView.hidden = false;
         renderBookmarks();
     });
@@ -543,25 +772,36 @@
         openSettings();
     });
 
-    input.addEventListener("input", updateSearch);
+    randomClose.addEventListener("click", closeRandom);
 
-    input.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            goToAyah();
+    randomAgain.addEventListener("click", startRandom);
+
+    randomOpen.addEventListener("click", openRandomTarget);
+
+    searchClose.addEventListener("click", closeSearch);
+
+    searchInput.addEventListener("input", renderSearch);
+
+    searchInput.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") {
+            return;
+        }
+        event.preventDefault();
+        const first = searchResults.querySelector(".search-result");
+        if (first) {
+            openSearchTarget(
+                Number(first.getAttribute("data-surah")),
+                Number(first.getAttribute("data-ayah")),
+            );
         }
     });
 
-    okButton.addEventListener("click", goToAyah);
-
-    suggestions.addEventListener("click", function (event) {
-        const item = event.target.closest(".suggestion");
+    searchResults.addEventListener("click", function (event) {
+        const item = event.target.closest(".search-result");
         if (!item) {
             return;
         }
-        input.value = item.getAttribute("data-value");
-        updateSearch();
-        goToAyah();
+        openSearchTarget(Number(item.getAttribute("data-surah")), Number(item.getAttribute("data-ayah")));
     });
 
     settingsClose.addEventListener("click", closeSettings);
@@ -650,14 +890,20 @@
         });
     });
 
-    blurArab.addEventListener("change", function () {
-        settings.blurArab = blurArab.checked;
+    toggleArab.addEventListener("click", function () {
+        if (toggleArab.disabled) {
+            return;
+        }
+        settings.blurArab = !settings.blurArab;
         applySettings();
         saveSettings();
     });
 
-    blurTranslation.addEventListener("change", function () {
-        settings.blurTranslation = blurTranslation.checked;
+    toggleTranslation.addEventListener("click", function () {
+        if (toggleTranslation.disabled) {
+            return;
+        }
+        settings.blurTranslation = !settings.blurTranslation;
         applySettings();
         saveSettings();
     });
@@ -698,6 +944,9 @@
         if (event.target === backdrop) {
             closeSettings();
         }
+        if (event.target === searchBackdrop) {
+            closeSearch();
+        }
         if (event.target === sizeBackdrop) {
             closeSize();
         }
@@ -718,6 +967,8 @@
         }
         if (!sizeBackdrop.hidden) {
             closeSize();
+        } else if (!searchBackdrop.hidden) {
+            closeSearch();
         } else if (!backdrop.hidden) {
             closeSettings();
         } else if (!dropdown.hidden) {

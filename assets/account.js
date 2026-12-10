@@ -218,8 +218,20 @@
         if (!resume) {
             return;
         }
+        if (!identity) {
+            resume.hidden = false;
+            resume.innerHTML =
+                '<div class="resume-link resume-link-login">' +
+                '<span class="resume-copy">' +
+                '<span class="resume-kicker">Lanjut baca</span>' +
+                '<span class="resume-meta">login untuk menyimpan bacaan terakhir</span>' +
+                "</span>" +
+                '<button class="login-button" type="button">login</button>' +
+                "</div>";
+            return;
+        }
         const last = account.lastRead;
-        if (!identity || !last) {
+        if (!last) {
             resume.hidden = true;
             resume.innerHTML = "";
             return;
@@ -248,9 +260,15 @@
             '<span class="resume-arabic" lang="ar" dir="rtl">' +
             escapeHtml(arabic) +
             "</span>" +
-            '<span class="icon icon-chevron-forward resume-arrow" aria-hidden="true"></span>' +
+            '<span class="ic ic-chevron-forward resume-arrow" aria-hidden="true"></span>' +
             "</a>";
     }
+
+    document.addEventListener("click", function (event) {
+        if (event.target.closest(".login-button")) {
+            document.dispatchEvent(new CustomEvent("account:need-login"));
+        }
+    });
 
     async function identify(rawName) {
         const name = String(rawName == null ? "" : rawName)
@@ -267,9 +285,7 @@
         account = normalizeState(data.user, identity);
         try {
             window.localStorage.setItem(IDENTITY_KEY, identity);
-        } catch (error) {
-            // Tetap lanjut walau penyimpanan lokal tidak tersedia.
-        }
+        } catch (error) {}
         saveCache();
         announce();
         return account;

@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" class="m3-dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#000000" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Al-Qur'an" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="msvalidate.01" content="2FD372EBAC8BD135DAE62A88217E23B0" />
         <title>Al-Qur'an - Zhyllan Fyllah</title>
+        <link rel="stylesheet" href="https://cdn.zhyllanfyllah.my.id/cdn/public/css/materialZ/1.0.0.css" />
         <link rel="stylesheet" href="assets/global.css" />
+        <link rel="stylesheet" href="https://cdn.zhyllanfyllah.my.id/cdn/public/css/all-icons/1.0.0.css" />
         <link rel="stylesheet" href="assets/icon.css" />
         <link rel="stylesheet" href="assets/index.css" />
         <link rel="stylesheet" href="assets/menu.css" />
@@ -19,13 +26,9 @@
         <header class="site-header">
             <div class="container header-inner">
                 <a class="brand">
-                    <!--<span class="icon icon-book brand-icon" aria-hidden="true"></span>-->
-                    <span class="brand-mark"
-                        ><img
-                            src="assets/brand.png"
-                            width="200px"
-                        /><!-- Al-Qur'an <span class="digital">Digital</span>--></span
-                    >
+                    <span class="brand-mark">
+                        <img src="assets/brand.png" width="200px" />
+                    </span>
                 </a>
 
                 <button
@@ -36,7 +39,7 @@
                     aria-haspopup="true"
                     aria-expanded="false"
                 >
-                    <span class="icon icon-menu" aria-hidden="true"></span>
+                    <span class="ic ic-menu" aria-hidden="true"></span>
                 </button>
             </div>
         </header>
@@ -52,13 +55,10 @@
 
             <ol class="surah-list" id="surah-list"></ol>
         </main>
-        <hr />
-        <footer>
-            <p class="center">Made By <a class="bawah" href="https://zhyllanfyllah.my.id">Zhyllan Fyllah</a></p>
-        </footer>
         <script src="assets/global.js"></script>
         <script src="assets/account.js"></script>
         <script src="assets/index.js"></script>
         <script src="assets/menu.js"></script>
+        <script src="assets/pwa.js"></script>
     </body>
 </html>

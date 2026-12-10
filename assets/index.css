@@ -11,7 +11,7 @@ main.container {
     margin: 0 0 4px;
     color: var(--accent);
     font-family: "Scheherazade New", serif;
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1.35;
 }
 
@@ -21,7 +21,7 @@ main.container {
 
 .intro-title {
     margin: 0;
-    font-size: 34px;
+    font-size: 30px;
     font-weight: 400;
     line-height: 1.2;
     letter-spacing: -0.01em;
@@ -30,7 +30,7 @@ main.container {
 .intro-text {
     margin: 6px 0 0;
     color: var(--muted);
-    font-size: 19px;
+    font-size: 17px;
 }
 
 .surah-list {
@@ -68,7 +68,7 @@ main.container {
 .surah-number {
     min-width: 36px;
     color: var(--accent);
-    font-size: 18px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -81,20 +81,20 @@ main.container {
 }
 
 .surah-latin {
-    font-size: 22px;
+    font-size: 19px;
     line-height: 1.3;
     transition: color 0.15s ease;
 }
 
 .surah-meta {
     color: var(--muted);
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1.3;
 }
 
 .surah-arabic {
     font-family: "Scheherazade New", serif;
-    font-size: 28px;
+    font-size: 24px;
     line-height: 1.6;
     white-space: nowrap;
 }
@@ -105,7 +105,7 @@ main.container {
     }
 
     .intro-title {
-        font-size: 42px;
+        font-size: 36px;
     }
 
     .surah-list {
@@ -135,6 +135,6 @@ main.container {
 
 @media (min-width: 900px) {
     .surah-arabic {
-        font-size: 32px;
+        font-size: 28px;
     }
 }

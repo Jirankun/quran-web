@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" class="m3-dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#000000" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Al-Qur'an" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <title>Baca Surah</title>
+        <link rel="stylesheet" href="https://cdn.zhyllanfyllah.my.id/cdn/public/css/materialZ/1.0.0.css" />
         <link rel="stylesheet" href="../assets/global.css" />
+        <link rel="stylesheet" href="https://cdn.zhyllanfyllah.my.id/cdn/public/css/all-icons/1.0.0.css" />
         <link rel="stylesheet" href="../assets/icon.css" />
         <link rel="stylesheet" href="../assets/surah-reader.css" />
         <link rel="stylesheet" href="../assets/menu.css" />
@@ -16,7 +23,7 @@
         <header class="site-header">
             <div class="container header-inner">
                 <a class="back-link" href="../">
-                    <span class="icon icon-chevron-back" aria-hidden="true"></span>
+                    <span class="ic ic-chevron-back" aria-hidden="true"></span>
                     <span>Kembali</span>
                 </a>
                 <button
@@ -27,7 +34,7 @@
                     aria-haspopup="true"
                     aria-expanded="false"
                 >
-                    <span class="icon icon-menu" aria-hidden="true"></span>
+                    <span class="ic ic-menu" aria-hidden="true"></span>
                 </button>
             </div>
         </header>
@@ -36,9 +43,15 @@
             <p class="state" id="state">Memuat surah...</p>
         </main>
 
+        <button class="to-top-float" id="to-top-float" type="button" hidden>
+            <span class="ic ic-arrow-up" aria-hidden="true"></span>
+            <span>Ke atas</span>
+        </button>
+
         <script src="../assets/global.js"></script>
         <script src="../assets/account.js"></script>
         <script src="../assets/surah-reader.js"></script>
         <script src="../assets/menu.js"></script>
+        <script src="../assets/pwa.js"></script>
     </body>
 </html>

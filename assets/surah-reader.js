@@ -4,6 +4,10 @@ const state = document.getElementById("state");
 const params = new URLSearchParams(window.location.search);
 const surahNumber = Number(params.get("surah"));
 
+if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+}
+
 function escapeHtml(value) {
     return String(value)
         .replace(/&/g, "&amp;")
@@ -150,6 +154,79 @@ function formatTafsir(value, ayahText, translationText) {
         .join("");
 }
 
+function copyText(value) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        return navigator.clipboard.writeText(value).catch(function () {
+            return legacyCopy(value);
+        });
+    }
+    return legacyCopy(value);
+}
+
+function legacyCopy(value) {
+    return new Promise(function (resolve, reject) {
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.top = "-1000px";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        let copied = false;
+        try {
+            copied = document.execCommand("copy");
+        } catch (error) {
+            copied = false;
+        }
+        document.body.removeChild(field);
+        if (copied) {
+            resolve();
+        } else {
+            reject(new Error("copy"));
+        }
+    });
+}
+
+function showCopyResult() {
+    if (window.QuranAccount && typeof window.QuranAccount.toast === "function") {
+        window.QuranAccount.toast("Disalin");
+    }
+}
+
+function ayahShareUrl(ayah) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("surah", String(surahNumber));
+    url.searchParams.set("ayah", String(ayah));
+    url.hash = "ayah-" + ayah;
+    return url.href;
+}
+
+function shareCurrentPage(ayah) {
+    const url = ayahShareUrl(ayah);
+    if (typeof window.history.replaceState === "function") {
+        window.history.replaceState(null, "", url);
+    }
+    if (typeof navigator.share === "function") {
+        navigator.share({ title: document.title, url: url }).catch(function (error) {
+            if (error && error.name === "AbortError") {
+                return;
+            }
+            copyText(url).then(showCopyResult).catch(function () {
+                if (window.QuranAccount) {
+                    window.QuranAccount.toast("Gagal menyalin tautan");
+                }
+            });
+        });
+        return;
+    }
+    copyText(url).then(showCopyResult).catch(function () {
+        if (window.QuranAccount) {
+            window.QuranAccount.toast("Gagal menyalin tautan");
+        }
+    });
+}
+
 function showError(message) {
     state.className = "state";
     state.innerHTML =
@@ -174,25 +251,32 @@ function ayahBlock(ayah, arabic, translation, tafsir) {
         '" aria-pressed="false" aria-label="Tandai bookmark ayat ' +
         ayah +
         '">' +
-        '<span class="icon icon-bookmark" aria-hidden="true"></span>' +
+        '<span class="ic ic-bookmark" aria-hidden="true"></span>' +
+        "</button>" +
+        '<button class="ayah-action ayah-share" type="button" data-share="' +
+        ayah +
+        '" aria-label="Bagikan tautan ayat ' +
+        ayah +
+        '">' +
+        '<span class="ic ic-share" aria-hidden="true"></span>' +
         "</button>" +
         '<button class="ayah-action ayah-check" type="button" data-check="' +
         ayah +
         '" aria-pressed="false" aria-label="Tandai sudah sampai ayat ' +
         ayah +
         '">' +
-        '<span class="icon icon-check" aria-hidden="true"></span>' +
+        '<span class="ic ic-check" aria-hidden="true"></span>' +
         "</button>" +
         "</div>" +
         '<button class="tafsir-toggle" type="button" aria-expanded="false">' +
         "<span>Tafsir</span>" +
-        '<span class="icon icon-chevron-down" aria-hidden="true"></span>' +
+        '<span class="ic ic-chevron-down" aria-hidden="true"></span>' +
         "</button>" +
         "</div>" +
         "</div>" +
         '<div class="ayah-arabic-wrap">' +
         '<button class="eye-button arab-eye" type="button" data-reveal="arab" aria-label="Tampilkan teks Arab ayat ini" aria-pressed="false">' +
-        '<span class="icon icon-eye" aria-hidden="true"></span>' +
+        '<span class="ic ic-eye" aria-hidden="true"></span>' +
         "</button>" +
         '<p class="ayah-arabic" lang="ar" dir="rtl">' +
         formatText(arabic) +
@@ -200,7 +284,7 @@ function ayahBlock(ayah, arabic, translation, tafsir) {
         "</div>" +
         '<div class="ayah-translation-wrap">' +
         '<button class="eye-button translation-eye" type="button" data-reveal="translation" aria-label="Tampilkan terjemahan ayat ini" aria-pressed="false">' +
-        '<span class="icon icon-eye" aria-hidden="true"></span>' +
+        '<span class="ic ic-eye" aria-hidden="true"></span>' +
         "</button>" +
         '<p class="ayah-translation">' +
         formatText(translation) +
@@ -217,7 +301,7 @@ function navLink(number, label, direction) {
     if (!number) {
         return '<span class="nav-item nav-disabled"></span>';
     }
-    const icon = '<span class="icon icon-chevron-' + direction + '" aria-hidden="true"></span>';
+    const icon = '<span class="ic ic-chevron-' + direction + '" aria-hidden="true"></span>';
     const body =
         '<span class="nav-label">' +
         '<span class="nav-kicker">' +
@@ -275,7 +359,7 @@ function render(surah) {
         navLink(number > 1 ? number - 1 : null, "Sebelumnya", "back") +
         navLink(number < 114 ? number + 1 : null, "Berikutnya", "forward") +
         "</nav>" +
-        '<div class="to-top"><a href="#"><span class="icon icon-arrow-up" aria-hidden="true"></span>Kembali ke atas</a></div>';
+        '<div class="to-top"><a href="#"><span class="ic ic-arrow-up" aria-hidden="true"></span>Kembali ke atas</a></div>';
 
     syncAyahActions();
 
@@ -283,14 +367,19 @@ function render(surah) {
         document.dispatchEvent(new CustomEvent("quran:rendered"));
     }
 
-    const initialAyah = Number(new URLSearchParams(window.location.search).get("ayah"));
+    const initialAyah =
+        Number(new URLSearchParams(window.location.search).get("ayah")) ||
+        Number((window.location.hash || "").replace("#ayah-", ""));
     if (Number.isInteger(initialAyah) && initialAyah >= 1 && initialAyah <= ayahCount) {
         window.requestAnimationFrame(function () {
+            window.scrollTo(0, 0);
             window.requestAnimationFrame(function () {
-                focusAyah(initialAyah, "instant");
+                focusAyah(initialAyah);
             });
         });
     }
+
+    updateToTop();
 }
 
 function syncAyahActions() {
@@ -302,9 +391,9 @@ function syncAyahActions() {
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
         button.setAttribute("aria-label", (active ? "Hapus bookmark ayat " : "Tandai bookmark ayat ") + ayah);
-        const icon = button.querySelector(".icon");
+        const icon = button.querySelector(".ic");
         if (icon) {
-            icon.className = "icon " + (active ? "icon-bookmark-filled" : "icon-bookmark");
+            icon.className = "ic " + (active ? "ic-bookmark-filled" : "ic-bookmark");
         }
     });
     reader.querySelectorAll(".ayah-check").forEach(function (button) {
@@ -313,11 +402,62 @@ function syncAyahActions() {
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
         button.setAttribute("aria-label", active ? "Ayat terakhir dibaca" : "Tandai sudah sampai ayat " + ayah);
-        const icon = button.querySelector(".icon");
+        const icon = button.querySelector(".ic");
         if (icon) {
-            icon.className = "icon " + (active ? "icon-check-filled" : "icon-check");
+            icon.className = "ic " + (active ? "ic-check-filled" : "ic-check");
         }
     });
+}
+
+let blinkTimer = 0;
+let cancelScrollWait = null;
+
+function blinkBlock(block) {
+    block.classList.remove("blink");
+    block.offsetWidth;
+    block.classList.add("blink");
+    window.clearTimeout(blinkTimer);
+    blinkTimer = window.setTimeout(function () {
+        block.classList.remove("blink");
+    }, 2400);
+}
+
+function afterScroll(callback) {
+    if (typeof cancelScrollWait === "function") {
+        cancelScrollWait();
+    }
+    let done = false;
+    let idleTimer = 0;
+    let maxTimer = 0;
+    function cleanup() {
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(maxTimer);
+        window.removeEventListener("scroll", onScroll);
+        cancelScrollWait = null;
+    }
+    function finish() {
+        if (done) {
+            return;
+        }
+        done = true;
+        cleanup();
+        callback();
+    }
+    function cancel() {
+        if (done) {
+            return;
+        }
+        done = true;
+        cleanup();
+    }
+    function onScroll() {
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(finish, 160);
+    }
+    cancelScrollWait = cancel;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    idleTimer = window.setTimeout(finish, 600);
+    maxTimer = window.setTimeout(finish, 1800);
 }
 
 function focusAyah(ayah, behavior) {
@@ -325,19 +465,44 @@ function focusAyah(ayah, behavior) {
     if (!block) {
         return false;
     }
-    if (typeof block.scrollIntoView === "function") {
+    const rect = block.getBoundingClientRect();
+    const needsScroll = rect.top < 0 || rect.bottom > window.innerHeight;
+    if (needsScroll && typeof block.scrollIntoView === "function") {
         block.scrollIntoView({ behavior: behavior || "smooth", block: "center" });
+        if (behavior === "instant") {
+            blinkBlock(block);
+        } else {
+            afterScroll(function () {
+                blinkBlock(block);
+            });
+        }
+    } else {
+        blinkBlock(block);
     }
-    block.classList.remove("blink");
-    block.offsetWidth;
-    block.classList.add("blink");
-    window.setTimeout(function () {
-        block.classList.remove("blink");
-    }, 2400);
     return true;
 }
 
 window.Quran.focusAyah = focusAyah;
+
+window.addEventListener("hashchange", function () {
+    const ayah = Number((window.location.hash || "").replace("#ayah-", ""));
+    if (Number.isInteger(ayah) && ayah >= 1) {
+        focusAyah(ayah);
+    }
+});
+
+window.addEventListener("popstate", function () {
+    const nextParams = new URLSearchParams(window.location.search);
+    const nextSurah = Number(nextParams.get("surah"));
+    if (nextSurah !== surahNumber) {
+        window.location.reload();
+        return;
+    }
+    const nextAyah = Number(nextParams.get("ayah"));
+    if (Number.isInteger(nextAyah) && nextAyah >= 1) {
+        focusAyah(nextAyah);
+    }
+});
 
 function toggleTafsir(event) {
     const button = event.target.closest(".tafsir-toggle");
@@ -362,6 +527,12 @@ reader.addEventListener("click", function (event) {
         return;
     }
 
+    const share = event.target.closest(".ayah-share");
+    if (share) {
+        shareCurrentPage(Number(share.getAttribute("data-share")));
+        return;
+    }
+
     const check = event.target.closest(".ayah-check");
     if (check && window.QuranAccount) {
         window.QuranAccount.setLastRead(surahNumber, Number(check.getAttribute("data-check")));
@@ -369,6 +540,32 @@ reader.addEventListener("click", function (event) {
 });
 
 document.addEventListener("account:changed", syncAyahActions);
+
+const toTopFloat = document.getElementById("to-top-float");
+const reduceMotion =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function updateToTop() {
+    if (!toTopFloat) {
+        return;
+    }
+    const scrolled = window.scrollY || document.documentElement.scrollTop;
+    const nearBottom = window.innerHeight + scrolled >= document.documentElement.scrollHeight - 180;
+    toTopFloat.hidden = scrolled < 500 || nearBottom;
+}
+
+if (toTopFloat) {
+    toTopFloat.addEventListener("click", function () {
+        if (reduceMotion || !("scrollBehavior" in document.documentElement.style)) {
+            window.scrollTo(0, 0);
+            return;
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    window.addEventListener("scroll", updateToTop, { passive: true });
+    window.addEventListener("resize", updateToTop);
+    updateToTop();
+}
 
 if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
     showError("Surah tidak ditemukan.");

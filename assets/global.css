@@ -1,12 +1,4 @@
 @font-face {
-    font-family: "Lateef";
-    src: url("fonts/Lateef-Regular.ttf") format("truetype");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
     font-family: "Scheherazade New";
     src: url("fonts/ScheherazadeNew-Regular.ttf") format("truetype");
     font-weight: 400;
@@ -47,8 +39,8 @@ body {
     min-height: 100vh;
     background: var(--bg);
     color: var(--text);
-    font-family: "Lateef", serif;
-    font-size: 22px;
+    font-family: var(--m3-font-plain);
+    font-size: 19px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
 }
@@ -115,18 +107,23 @@ input:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 9px;
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: 25px;
     line-height: 1;
 }
 
-.brand-icon {
-    width: 22px;
-    height: 22px;
-    color: var(--accent);
+.brand-mark {
+    display: block;
+    min-width: 0;
+    color: var(--text);
 }
 
-.brand-mark {
-    color: var(--text);
+.brand-mark img {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: auto;
 }
 
 .menu-button {
@@ -139,7 +136,7 @@ input:focus-visible {
     color: var(--text);
 }
 
-.menu-button .icon {
+.menu-button .ic {
     width: 25px;
     height: 25px;
 }
@@ -149,26 +146,60 @@ input:focus-visible {
     color: var(--accent);
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 8px;
+}
+
+.install-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 12px;
+    flex: none;
+    background: var(--accent-strong);
+    color: #fff;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.install-button[hidden] {
+    display: none;
+}
+
+.install-button:hover,
+.install-button:focus-visible {
+    background: var(--accent);
+}
+
+.install-label {
+    white-space: nowrap;
+}
+
+.install-button .ic {
+    width: 18px;
+    height: 18px;
+}
+
+@media (max-width: 560px) {
+    .install-quran {
+        display: none;
+    }
+
+    .install-button {
+        gap: 6px;
+        padding: 0 10px;
+        font-size: 15px;
+    }
+}
+
 @media (min-width: 900px) {
     .container {
         max-width: 960px;
         padding: 0 32px;
     }
-}
-
-.center {
-    text-align: center;
-}
-
-.bawah {
-    text-align: center;
-    color: #90fa8b;
-}
-
-.bawah:hover {
-    color: #8b5cf6;
-}
-
-.digital {
-    color: #8b5cf6;
 }
