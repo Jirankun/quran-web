@@ -377,10 +377,13 @@
     function syncAccountUI() {
         const account = window.QuranAccount;
         const name = account ? account.getName() : "";
-        const        signed = Boolean(name);
+        const signed = Boolean(name);
+        const online = navigator.onLine !== false;
         accountSigned.hidden = !signed;
         accountForm.hidden = signed;
         accountSignedName.textContent = name;
+        accountLogout.disabled = !signed || !online;
+        accountLogout.title = online ? "" : "Tidak bisa keluar saat offline";
         if (signed) {
             accountHint.classList.remove("is-error");
             accountHint.textContent = "Bookmark dan bacaan terakhir tersimpan untuk identitas ini.";
@@ -845,14 +848,40 @@
     });
 
     accountLogout.addEventListener("click", function () {
-        if (window.QuranAccount) {
-            window.QuranAccount.logout();
+        if (!window.QuranAccount || accountLogout.disabled) {
+            return;
         }
-        accountInput.value = "";
-        updateAccountWarning();
-        syncAccountUI();
-        accountHint.textContent = "Kamu sudah keluar.";
+        let loggedOut = false;
+        let logoutError = false;
+        accountLogout.disabled = true;
+        accountLogout.textContent = "Keluar...";
+        Promise.resolve(window.QuranAccount.logout())
+            .then(function (done) {
+                if (done === false) {
+                    return;
+                }
+                loggedOut = true;
+                accountInput.value = "";
+                updateAccountWarning();
+            })
+            .catch(function () {
+                logoutError = true;
+            })
+            .finally(function () {
+                accountLogout.textContent = "Keluar";
+                syncAccountUI();
+                if (logoutError) {
+                    accountHint.classList.add("is-error");
+                    accountHint.textContent = "Gagal keluar. Coba lagi.";
+                } else if (loggedOut) {
+                    accountHint.textContent = "Kamu sudah keluar.";
+                }
+            });
     });
+
+    window.addEventListener("online", syncAccountUI);
+
+    window.addEventListener("offline", syncAccountUI);
 
     bookmarkList.addEventListener("click", function (event) {
         const remove = event.target.closest(".bookmark-remove");

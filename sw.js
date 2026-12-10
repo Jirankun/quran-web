@@ -1,4 +1,4 @@
-const CACHE = "quran-pwa-v1";
+const CACHE = "quran-pwa-v2";
 const CORE = [
     "/",
     "/index.html",
@@ -131,6 +131,9 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("fetch", function (event) {
     if (event.request.method !== "GET") {
+        return;
+    }
+    if (!event.request.url.startsWith("http://") && !event.request.url.startsWith("https://")) {
         return;
     }
     event.respondWith(cacheFirst(event.request));

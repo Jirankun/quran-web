@@ -2,11 +2,15 @@
     const WORKER_URL = "https://quran-worker.zhyllanfyllah.my.id";
     const IDENTITY_KEY = "quran-identity";
     const CACHE_KEY = "quran-account-state";
+    const OUTBOX_KEY = "quran-account-outbox";
     const MAX_BOOKMARKS = 50;
     const isReader = Boolean(document.getElementById("reader"));
 
     let identity = "";
     let account = { name: "", lastRead: null, bookmarks: [] };
+    let outbox = { name: "", bookmarks: {}, lastRead: null };
+    let flushPromise = null;
+    let syncPromise = null;
     let toastTimer = 0;
 
     function escapeHtml(value) {
@@ -46,6 +50,140 @@
         };
     }
 
+    function emptyAccount() {
+        return { name: "", lastRead: null, bookmarks: [] };
+    }
+
+    function emptyOutbox() {
+        return { name: "", bookmarks: {}, lastRead: null };
+    }
+
+    function bookmarkKey(surah, ayah) {
+        return surah + ":" + ayah;
+    }
+
+    function validBookmark(surah, ayah) {
+        return (
+            Number.isInteger(surah) &&
+            surah >= 1 &&
+            surah <= 114 &&
+            Number.isInteger(ayah) &&
+            ayah >= 1 &&
+            ayah <= 300
+        );
+    }
+
+    function hasPending() {
+        return Boolean(identity && (outbox.lastRead || Object.keys(outbox.bookmarks).length));
+    }
+
+    function saveOutbox() {
+        try {
+            if (!identity || !hasPending()) {
+                window.localStorage.removeItem(OUTBOX_KEY);
+                return;
+            }
+            outbox.name = identity;
+            window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+        } catch (error) {
+            return;
+        }
+    }
+
+    function loadOutbox() {
+        outbox = emptyOutbox();
+        if (!identity) {
+            try {
+                window.localStorage.removeItem(OUTBOX_KEY);
+            } catch (error) {}
+            return;
+        }
+        try {
+            const raw = window.localStorage.getItem(OUTBOX_KEY);
+            if (!raw) {
+                return;
+            }
+            const data = JSON.parse(raw);
+            if (!data || data.name !== identity) {
+                window.localStorage.removeItem(OUTBOX_KEY);
+                return;
+            }
+            const bookmarks = {};
+            if (data.bookmarks && typeof data.bookmarks === "object") {
+                Object.keys(data.bookmarks).forEach(function (key) {
+                    const parts = key.split(":");
+                    const surah = Number(parts[0]);
+                    const ayah = Number(parts[1]);
+                    const action = data.bookmarks[key];
+                    if (validBookmark(surah, ayah) && (action === "add" || action === "remove")) {
+                        bookmarks[bookmarkKey(surah, ayah)] = action;
+                    }
+                });
+            }
+            const last = data.lastRead;
+            const surah = last ? Number(last.surah) : 0;
+            const ayah = last ? Number(last.ayah) : 0;
+            const lastRead = validBookmark(surah, ayah)
+                ? { surah: surah, ayah: ayah, at: Number(last.at) || Date.now() }
+                : null;
+            outbox = { name: identity, bookmarks: bookmarks, lastRead: lastRead };
+        } catch (error) {
+            outbox = emptyOutbox();
+            try {
+                window.localStorage.removeItem(OUTBOX_KEY);
+            } catch (ignore) {}
+        }
+    }
+
+    function queueBookmark(surah, ayah, action) {
+        if (outbox.name !== identity) {
+            outbox = emptyOutbox();
+        }
+        outbox.bookmarks[bookmarkKey(surah, ayah)] = action;
+        saveOutbox();
+    }
+
+    function queueLastRead(surah, ayah, at) {
+        if (outbox.name !== identity) {
+            outbox = emptyOutbox();
+        }
+        outbox.lastRead = { surah: surah, ayah: ayah, at: at };
+        saveOutbox();
+    }
+
+    function applyOutbox() {
+        if (!identity) {
+            return;
+        }
+        if (outbox.lastRead) {
+            account.lastRead = {
+                surah: outbox.lastRead.surah,
+                ayah: outbox.lastRead.ayah,
+                at: outbox.lastRead.at,
+            };
+        }
+        Object.keys(outbox.bookmarks).forEach(function (key) {
+            const parts = key.split(":");
+            const surah = Number(parts[0]);
+            const ayah = Number(parts[1]);
+            const action = outbox.bookmarks[key];
+            if (!validBookmark(surah, ayah) || (action !== "add" && action !== "remove")) {
+                return;
+            }
+            const index = account.bookmarks.findIndex(function (item) {
+                return item.surah === surah && item.ayah === ayah;
+            });
+            if (action === "add" && index === -1) {
+                account.bookmarks.unshift({ surah: surah, ayah: ayah, at: Date.now() });
+            }
+            if (action === "remove" && index !== -1) {
+                account.bookmarks.splice(index, 1);
+            }
+        });
+        account.bookmarks = account.bookmarks.slice(0, MAX_BOOKMARKS);
+        saveCache();
+    }
+
     function mergeServer(server, local, options) {
         const removed = options && options.removed;
         const removedId = removed ? removed.surah + ":" + removed.ayah : "";
@@ -82,6 +220,7 @@
         try {
             if (!identity) {
                 window.localStorage.removeItem(CACHE_KEY);
+                window.localStorage.removeItem(OUTBOX_KEY);
                 return;
             }
             window.localStorage.setItem(CACHE_KEY, JSON.stringify(account));
@@ -94,6 +233,8 @@
         try {
             const storedIdentity = window.localStorage.getItem(IDENTITY_KEY);
             if (!storedIdentity) {
+                window.localStorage.removeItem(CACHE_KEY);
+                window.localStorage.removeItem(OUTBOX_KEY);
                 return;
             }
             identity = storedIdentity;
@@ -105,7 +246,12 @@
             }
         } catch (error) {
             identity = "";
-            account = { name: "", lastRead: null, bookmarks: [] };
+            account = emptyAccount();
+            outbox = emptyOutbox();
+            try {
+                window.localStorage.removeItem(CACHE_KEY);
+                window.localStorage.removeItem(OUTBOX_KEY);
+            } catch (ignore) {}
         }
     }
 
@@ -135,7 +281,9 @@
                 data = null;
             }
             if (!response.ok || !data || data.ok !== true) {
-                throw new Error((data && data.error) || "Tidak dapat terhubung ke server.");
+                const error = new Error((data && data.error) || "Tidak dapat terhubung ke server.");
+                error.status = response.status;
+                throw error;
             }
             return data;
         } finally {
@@ -143,6 +291,134 @@
                 window.clearTimeout(timer);
             }
         }
+    }
+
+    async function flush() {
+        if (!identity || navigator.onLine === false || !hasPending()) {
+            return true;
+        }
+        if (flushPromise) {
+            return flushPromise;
+        }
+        flushPromise = (async function () {
+            let failed = false;
+            while (!failed && hasPending()) {
+                if (outbox.lastRead) {
+                    const item = outbox.lastRead;
+                    try {
+                        await api("/last-read", {
+                            method: "POST",
+                            body: { name: identity, surah: item.surah, ayah: item.ayah },
+                        });
+                        if (
+                            outbox.lastRead &&
+                            outbox.lastRead.surah === item.surah &&
+                            outbox.lastRead.ayah === item.ayah &&
+                            outbox.lastRead.at === item.at
+                        ) {
+                            outbox.lastRead = null;
+                            saveOutbox();
+                        }
+                    } catch (error) {
+                        failed = true;
+                    }
+                }
+                if (failed) {
+                    break;
+                }
+                const keys = Object.keys(outbox.bookmarks);
+                if (!keys.length) {
+                    continue;
+                }
+                for (let index = 0; index < keys.length; index += 1) {
+                    const key = keys[index];
+                    const action = outbox.bookmarks[key];
+                    const parts = key.split(":");
+                    const surah = Number(parts[0]);
+                    const ayah = Number(parts[1]);
+                    if (!validBookmark(surah, ayah) || (action !== "add" && action !== "remove")) {
+                        delete outbox.bookmarks[key];
+                        saveOutbox();
+                        continue;
+                    }
+                    try {
+                        await api("/bookmarks", {
+                            method: "POST",
+                            body: {
+                                name: identity,
+                                surah: surah,
+                                ayah: ayah,
+                                action: action,
+                            },
+                        });
+                        if (outbox.bookmarks[key] === action) {
+                            delete outbox.bookmarks[key];
+                            saveOutbox();
+                        }
+                    } catch (error) {
+                        if (error && error.status === 409) {
+                            if (outbox.bookmarks[key] === action) {
+                                delete outbox.bookmarks[key];
+                                saveOutbox();
+                                const bookmarkIndex = account.bookmarks.findIndex(function (item) {
+                                    return item.surah === surah && item.ayah === ayah;
+                                });
+                                if (bookmarkIndex !== -1) {
+                                    account.bookmarks.splice(bookmarkIndex, 1);
+                                    saveCache();
+                                    announce();
+                                }
+                                toast("Bookmark server penuh. Bookmark terakhir tidak tersimpan.");
+                            }
+                            continue;
+                        }
+                        failed = true;
+                        break;
+                    }
+                }
+            }
+            return !hasPending();
+        })().finally(function () {
+            flushPromise = null;
+        });
+        return flushPromise;
+    }
+
+    function sync() {
+        if (!identity || navigator.onLine === false) {
+            return Promise.resolve(false);
+        }
+        if (syncPromise) {
+            return syncPromise;
+        }
+        syncPromise = flush()
+            .then(function () {
+                if (hasPending()) {
+                    return false;
+                }
+                return refresh().then(function (ok) {
+                    return ok !== false && !hasPending();
+                });
+            })
+            .catch(function () {
+                return false;
+            })
+            .finally(function () {
+                syncPromise = null;
+            });
+        return syncPromise;
+    }
+
+    function scheduleSync() {
+        if (navigator.onLine === false) {
+            toast("Tersimpan di perangkat. Akan disinkronkan saat online.");
+            return;
+        }
+        sync().then(function (ok) {
+            if (!ok) {
+                toast("Tersimpan di perangkat. Akan disinkronkan otomatis.");
+            }
+        });
     }
 
     function announce() {
@@ -283,38 +559,65 @@
         const data = await api("/identify", { method: "POST", body: { name: name } });
         identity = data.user.name;
         account = normalizeState(data.user, identity);
+        loadOutbox();
+        applyOutbox();
         try {
             window.localStorage.setItem(IDENTITY_KEY, identity);
         } catch (error) {}
         saveCache();
         announce();
+        if (hasPending()) {
+            scheduleSync();
+        }
         return account;
     }
 
     async function refresh() {
-        if (!identity) {
-            return;
+        if (!identity || navigator.onLine === false) {
+            return false;
+        }
+        if (hasPending()) {
+            const done = await flush();
+            if (!done || hasPending()) {
+                return false;
+            }
         }
         try {
             const data = await api("/state?name=" + encodeURIComponent(identity));
+            if (!identity) {
+                return false;
+            }
             account = mergeServer(normalizeState(data.user, identity), account);
-            saveCache();
+            applyOutbox();
             announce();
+            return true;
         } catch (error) {
-            return;
+            return false;
         }
     }
 
-    function logout() {
+    async function logout() {
+        if (navigator.onLine === false) {
+            toast("Tidak bisa keluar saat offline. Sambungkan internet terlebih dahulu.");
+            return false;
+        }
+        if (hasPending()) {
+            const done = await flush();
+            if (!done || hasPending()) {
+                toast("Perubahan belum tersimpan. Coba lagi.");
+                return false;
+            }
+        }
         identity = "";
-        account = { name: "", lastRead: null, bookmarks: [] };
+        account = emptyAccount();
+        outbox = emptyOutbox();
         try {
             window.localStorage.removeItem(IDENTITY_KEY);
             window.localStorage.removeItem(CACHE_KEY);
-        } catch (error) {
-            return;
-        }
+            window.localStorage.removeItem(OUTBOX_KEY);
+        } catch (error) {}
         announce();
+        return true;
     }
 
     function setLastRead(surah, ayah) {
@@ -329,19 +632,9 @@
         }
         account.lastRead = { surah: nextSurah, ayah: nextAyah, at: Date.now() };
         saveCache();
+        queueLastRead(nextSurah, nextAyah, account.lastRead.at);
         announce();
-        api("/last-read", {
-            method: "POST",
-            body: { name: identity, surah: nextSurah, ayah: nextAyah },
-        })
-            .then(function (data) {
-                account = mergeServer(normalizeState(data.user, identity), account);
-                saveCache();
-                announce();
-            })
-            .catch(function () {
-                toast("Tersimpan di perangkat. Server belum tersambung.");
-            });
+        scheduleSync();
         return true;
     }
 
@@ -369,26 +662,9 @@
             account.bookmarks.splice(index, 1);
         }
         saveCache();
+        queueBookmark(nextSurah, nextAyah, added ? "add" : "remove");
         announce();
-        api("/bookmarks", {
-            method: "POST",
-            body: {
-                name: identity,
-                surah: nextSurah,
-                ayah: nextAyah,
-                action: added ? "add" : "remove",
-            },
-        })
-            .then(function (data) {
-                account = mergeServer(normalizeState(data.user, identity), account, {
-                    removed: added ? null : { surah: nextSurah, ayah: nextAyah },
-                });
-                saveCache();
-                announce();
-            })
-            .catch(function () {
-                toast("Perubahan tersimpan di perangkat. Server belum tersambung.");
-            });
+        scheduleSync();
         return added;
     }
 
@@ -426,11 +702,23 @@
     };
 
     loadCache();
+    loadOutbox();
+    applyOutbox();
     renderResume();
     window.setTimeout(function () {
         announce();
-        if (identity) {
-            refresh();
+        if (identity && navigator.onLine !== false) {
+            sync();
         }
     }, 0);
+    window.addEventListener("online", function () {
+        if (identity) {
+            sync();
+        }
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && identity && navigator.onLine !== false) {
+            sync();
+        }
+    });
 })();

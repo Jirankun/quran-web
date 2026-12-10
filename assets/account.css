@@ -120,6 +120,13 @@
     color: var(--text);
 }
 
+.account-logout:disabled,
+.account-logout:disabled:hover {
+    color: var(--muted);
+    cursor: default;
+    opacity: 0.55;
+}
+
 .account-form {
     display: flex;
     align-items: center;
