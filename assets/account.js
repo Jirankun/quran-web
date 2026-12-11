@@ -1,26 +1,21 @@
 (function () {
     const WORKER_URL = "https://quran-worker.zhyllanfyllah.my.id";
     const IDENTITY_KEY = "quran-identity";
+    const TOKEN_KEY = "quran-session";
     const CACHE_KEY = "quran-account-state";
     const OUTBOX_KEY = "quran-account-outbox";
     const MAX_BOOKMARKS = 50;
     const isReader = Boolean(document.getElementById("reader"));
 
     let identity = "";
+    let token = "";
     let account = { name: "", lastRead: null, bookmarks: [] };
     let outbox = { name: "", bookmarks: {}, lastRead: null };
     let flushPromise = null;
     let syncPromise = null;
     let toastTimer = 0;
 
-    function escapeHtml(value) {
-        return String(value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
+    const escapeHtml = window.Quran.escapeHtml;
 
     function normalizeState(value, fallbackName) {
         const source = value && typeof value === "object" ? value : {};
@@ -75,6 +70,16 @@
 
     function hasPending() {
         return Boolean(identity && (outbox.lastRead || Object.keys(outbox.bookmarks).length));
+    }
+
+    function pendingRemovals() {
+        const removed = {};
+        Object.keys(outbox.bookmarks).forEach(function (key) {
+            if (outbox.bookmarks[key] === "remove") {
+                removed[key] = true;
+            }
+        });
+        return removed;
     }
 
     function saveOutbox() {
@@ -185,12 +190,11 @@
     }
 
     function mergeServer(server, local, options) {
-        const removed = options && options.removed;
-        const removedId = removed ? removed.surah + ":" + removed.ayah : "";
+        const removed = (options && options.removed) || {};
         const map = {};
         server.bookmarks.concat(local.bookmarks).forEach(function (item) {
             const id = item.surah + ":" + item.ayah;
-            if (id === removedId) {
+            if (removed[id]) {
                 return;
             }
             if (!map[id] || map[id].at < item.at) {
@@ -232,12 +236,16 @@
     function loadCache() {
         try {
             const storedIdentity = window.localStorage.getItem(IDENTITY_KEY);
-            if (!storedIdentity) {
+            const storedToken = window.localStorage.getItem(TOKEN_KEY);
+            if (!storedIdentity || !storedToken) {
+                window.localStorage.removeItem(IDENTITY_KEY);
+                window.localStorage.removeItem(TOKEN_KEY);
                 window.localStorage.removeItem(CACHE_KEY);
                 window.localStorage.removeItem(OUTBOX_KEY);
                 return;
             }
             identity = storedIdentity;
+            token = storedToken;
             const raw = window.localStorage.getItem(CACHE_KEY);
             if (raw) {
                 account = normalizeState(JSON.parse(raw), identity);
@@ -260,6 +268,9 @@
             method: (options && options.method) || "GET",
             headers: {},
         };
+        if (token) {
+            init.headers.Authorization = "Bearer " + token;
+        }
         if (options && options.body) {
             init.headers["Content-Type"] = "application/json";
             init.body = JSON.stringify(options.body);
@@ -283,6 +294,10 @@
             if (!response.ok || !data || data.ok !== true) {
                 const error = new Error((data && data.error) || "Tidak dapat terhubung ke server.");
                 error.status = response.status;
+                error.data = data && typeof data === "object" ? data : null;
+                if (response.status === 401 && !(options && options.keepSession) && identity) {
+                    expireSession();
+                }
                 throw error;
             }
             return data;
@@ -308,7 +323,7 @@
                     try {
                         await api("/last-read", {
                             method: "POST",
-                            body: { name: identity, surah: item.surah, ayah: item.ayah },
+                            body: { surah: item.surah, ayah: item.ayah },
                         });
                         if (
                             outbox.lastRead &&
@@ -345,7 +360,6 @@
                         await api("/bookmarks", {
                             method: "POST",
                             body: {
-                                name: identity,
                                 surah: surah,
                                 ayah: ayah,
                                 action: action,
@@ -546,6 +560,29 @@
         }
     });
 
+    function beginSession(data) {
+        const user = data && data.user && typeof data.user === "object" ? data.user : {};
+        if (typeof user.name === "string" && user.name) {
+            identity = user.name;
+        }
+        if (typeof data.token === "string" && data.token) {
+            token = data.token;
+        }
+        account = normalizeState(user, identity);
+        loadOutbox();
+        applyOutbox();
+        try {
+            window.localStorage.setItem(IDENTITY_KEY, identity);
+            window.localStorage.setItem(TOKEN_KEY, token);
+        } catch (error) {}
+        saveCache();
+        announce();
+        if (hasPending()) {
+            scheduleSync();
+        }
+        return account;
+    }
+
     async function identify(rawName) {
         const name = String(rawName == null ? "" : rawName)
             .trim()
@@ -556,20 +593,59 @@
         if (name.length > 40) {
             throw new Error("Identitas maksimal 40 karakter.");
         }
-        const data = await api("/identify", { method: "POST", body: { name: name } });
-        identity = data.user.name;
-        account = normalizeState(data.user, identity);
-        loadOutbox();
-        applyOutbox();
-        try {
-            window.localStorage.setItem(IDENTITY_KEY, identity);
-        } catch (error) {}
-        saveCache();
-        announce();
-        if (hasPending()) {
-            scheduleSync();
+        const data = await api("/identify", {
+            method: "POST",
+            body: { name: name },
+            keepSession: true,
+        });
+        if (data.status === "locked") {
+            return { status: "locked", name: data.name || name };
         }
+        beginSession(data);
+        return {
+            status: data.status || "open",
+            name: identity,
+            needsKey: Boolean(data.needsKey),
+        };
+    }
+
+    function cleanSecret(secret) {
+        const value = String(secret == null ? "" : secret).trim();
+        if (value.length < 10) {
+            throw new Error("Kata kunci minimal 10 karakter.");
+        }
+        if (value.length > 20) {
+            throw new Error("Kata kunci maksimal 20 karakter.");
+        }
+        return value;
+    }
+
+    async function unlock(rawName, secret) {
+        const name = String(rawName == null ? "" : rawName)
+            .trim()
+            .replace(/\s+/g, " ");
+        const data = await api("/unlock", {
+            method: "POST",
+            body: { name: name, secret: cleanSecret(secret) },
+            keepSession: true,
+        });
+        beginSession(data);
         return account;
+    }
+
+    async function setKey(secret) {
+        const data = await api("/key", {
+            method: "POST",
+            body: { secret: cleanSecret(secret) },
+            keepSession: true,
+        });
+        if (data.user) {
+            account = normalizeState(data.user, identity);
+            applyOutbox();
+            saveCache();
+            announce();
+        }
+        return true;
     }
 
     async function refresh() {
@@ -583,17 +659,35 @@
             }
         }
         try {
-            const data = await api("/state?name=" + encodeURIComponent(identity));
+            const data = await api("/state");
             if (!identity) {
                 return false;
             }
-            account = mergeServer(normalizeState(data.user, identity), account);
+            account = mergeServer(normalizeState(data.user, identity), account, { removed: pendingRemovals() });
             applyOutbox();
             announce();
             return true;
         } catch (error) {
             return false;
         }
+    }
+
+    function expireSession() {
+        if (!identity && !token) {
+            return;
+        }
+        identity = "";
+        token = "";
+        account = emptyAccount();
+        outbox = emptyOutbox();
+        try {
+            window.localStorage.removeItem(IDENTITY_KEY);
+            window.localStorage.removeItem(TOKEN_KEY);
+            window.localStorage.removeItem(CACHE_KEY);
+            window.localStorage.removeItem(OUTBOX_KEY);
+        } catch (error) {}
+        toast("Sesi berakhir. Masuk kembali dengan kunci identitas.");
+        announce();
     }
 
     async function logout() {
@@ -608,11 +702,16 @@
                 return false;
             }
         }
+        try {
+            await api("/logout", { method: "POST", keepSession: true });
+        } catch (error) {}
         identity = "";
+        token = "";
         account = emptyAccount();
         outbox = emptyOutbox();
         try {
             window.localStorage.removeItem(IDENTITY_KEY);
+            window.localStorage.removeItem(TOKEN_KEY);
             window.localStorage.removeItem(CACHE_KEY);
             window.localStorage.removeItem(OUTBOX_KEY);
         } catch (error) {}
@@ -684,6 +783,8 @@
 
     window.QuranAccount = {
         identify: identify,
+        unlock: unlock,
+        setKey: setKey,
         refresh: refresh,
         logout: logout,
         setLastRead: setLastRead,

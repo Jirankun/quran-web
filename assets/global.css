@@ -126,6 +126,12 @@ input:focus-visible {
     height: auto;
 }
 
+@media (min-width: 720px) {
+    .brand-mark img {
+        width: 260px;
+    }
+}
+
 .menu-button {
     display: inline-flex;
     align-items: center;

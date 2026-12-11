@@ -116,6 +116,15 @@ window.Quran = {
         [114, "الناس", "An-Nas", 6],
     ],
 
+    escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    },
+
     surahPath(number, ayah) {
         const path = "surah/?surah=" + number;
         return ayah ? path + "&ayah=" + ayah + "#ayah-" + ayah : path;

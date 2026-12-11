@@ -3,19 +3,18 @@ const state = document.getElementById("state");
 
 const params = new URLSearchParams(window.location.search);
 const surahNumber = Number(params.get("surah"));
+// Naikkan bila isi data/ berubah; URL data di-_headers immutable 1 tahun.
+const DATA_VERSION = "2";
+
+let currentSurah = null;
+let tafsirData = null;
+let tafsirRequest = null;
 
 if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "manual";
 }
 
-function escapeHtml(value) {
-    return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
+const escapeHtml = window.Quran.escapeHtml;
 
 function formatText(value) {
     if (!value) {
@@ -202,6 +201,16 @@ function ayahShareUrl(ayah) {
     return url.href;
 }
 
+function showCopyError() {
+    if (window.QuranAccount) {
+        window.QuranAccount.toast("Gagal menyalin tautan");
+    }
+}
+
+function copyShareLink(url) {
+    return copyText(url).then(showCopyResult).catch(showCopyError);
+}
+
 function shareCurrentPage(ayah) {
     const url = ayahShareUrl(ayah);
     if (typeof window.history.replaceState === "function") {
@@ -212,19 +221,11 @@ function shareCurrentPage(ayah) {
             if (error && error.name === "AbortError") {
                 return;
             }
-            copyText(url).then(showCopyResult).catch(function () {
-                if (window.QuranAccount) {
-                    window.QuranAccount.toast("Gagal menyalin tautan");
-                }
-            });
+            copyShareLink(url);
         });
         return;
     }
-    copyText(url).then(showCopyResult).catch(function () {
-        if (window.QuranAccount) {
-            window.QuranAccount.toast("Gagal menyalin tautan");
-        }
-    });
+    copyShareLink(url);
 }
 
 function showError(message) {
@@ -233,7 +234,7 @@ function showError(message) {
         "<span>" + escapeHtml(message) + "</span>" + '<a class="state-link" href="../">Kembali ke daftar surah</a>';
 }
 
-function ayahBlock(ayah, arabic, translation, tafsir) {
+function ayahBlock(ayah, arabic, translation) {
     return (
         '<li class="ayah" id="ayah-' +
         ayah +
@@ -290,9 +291,7 @@ function ayahBlock(ayah, arabic, translation, tafsir) {
         formatText(translation) +
         "</p>" +
         "</div>" +
-        '<div class="tafsir" hidden>' +
-        formatTafsir(tafsir, arabic, translation) +
-        "</div>" +
+        '<div class="tafsir" hidden></div>' +
         "</li>"
     );
 }
@@ -323,16 +322,14 @@ function navLink(number, label, direction) {
 function render(surah) {
     const number = Number(surah.number);
     const translation = surah.translations && surah.translations.id;
-    const tafsir = surah.tafsir && surah.tafsir.id && surah.tafsir.id.kemenag ? surah.tafsir.id.kemenag.text : {};
     const ayahCount = Number(surah.number_of_ayah);
+    currentSurah = surah;
 
     document.title = surah.name_latin + " - Al-Qur'an";
 
     const ayahs = [];
     for (let i = 1; i <= ayahCount; i += 1) {
-        ayahs.push(
-            ayahBlock(i, surah.text[i], translation ? translation.text[i] : "", tafsir[i] || "Tafsir tidak tersedia."),
-        );
+        ayahs.push(ayahBlock(i, surah.text[i], translation ? translation.text[i] : ""));
     }
 
     reader.innerHTML =
@@ -504,6 +501,44 @@ window.addEventListener("popstate", function () {
     }
 });
 
+function loadTafsir() {
+    if (tafsirData) {
+        return Promise.resolve(tafsirData);
+    }
+    if (!tafsirRequest) {
+        tafsirRequest = fetch("../data/tafsir/" + surahNumber + ".json?v=" + DATA_VERSION)
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("tafsir");
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                tafsirData = data && typeof data === "object" ? data : {};
+                return tafsirData;
+            })
+            .catch(function (error) {
+                tafsirRequest = null;
+                throw error;
+            });
+    }
+    return tafsirRequest;
+}
+
+function fillTafsir(block) {
+    if (!tafsirData) {
+        return;
+    }
+    const ayahNumber = Number(block.closest(".ayah").getAttribute("data-ayah"));
+    const arabic = currentSurah && currentSurah.text ? currentSurah.text[ayahNumber] : "";
+    const translation =
+        currentSurah && currentSurah.translations && currentSurah.translations.id
+            ? currentSurah.translations.id.text[ayahNumber]
+            : "";
+    block.innerHTML = formatTafsir(tafsirData[String(ayahNumber)], arabic, translation);
+    block.dataset.loaded = "true";
+}
+
 function toggleTafsir(event) {
     const button = event.target.closest(".tafsir-toggle");
     if (!button) {
@@ -514,6 +549,21 @@ function toggleTafsir(event) {
     block.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
     button.querySelector("span").textContent = open ? "Tutup" : "Tafsir";
+    if (!open || block.dataset.loaded === "true") {
+        return;
+    }
+    if (tafsirData) {
+        fillTafsir(block);
+        return;
+    }
+    block.textContent = "Memuat tafsir...";
+    loadTafsir()
+        .then(function () {
+            fillTafsir(block);
+        })
+        .catch(function () {
+            block.textContent = "Tafsir tidak dapat dimuat. Sambungkan internet lalu coba lagi.";
+        });
 }
 
 reader.addEventListener("click", toggleTafsir);
@@ -570,7 +620,7 @@ if (toTopFloat) {
 if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
     showError("Surah tidak ditemukan.");
 } else {
-    fetch("../data/ayat/" + surahNumber + ".json")
+    fetch("../data/ayat/" + surahNumber + ".json?v=" + DATA_VERSION)
         .then(function (response) {
             if (!response.ok) {
                 throw new Error("failed");

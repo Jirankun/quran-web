@@ -5,7 +5,9 @@
     }
 
     const layer = document.createElement("div");
-    const infoPath = document.getElementById("reader") ? "../informasi/" : "./informasi/";
+    const isReader = Boolean(document.getElementById("reader"));
+    const escapeHtml = window.Quran.escapeHtml;
+    const infoPath = isReader ? "../informasi/" : "./informasi/";
     layer.className = "menu-layer";
     layer.innerHTML =
         '<div class="menu-dropdown" hidden>' +
@@ -23,6 +25,24 @@
         '<ul class="bookmark-list" id="bookmark-list"></ul>' +
         '<p class="menu-hint" id="bookmark-hint"></p>' +
         "</div>" +
+        "</div>" +
+        '<div class="key-backdrop" id="key-backdrop" hidden>' +
+        '<section class="key-dialog" role="dialog" aria-modal="true" aria-label="Kunci identitas">' +
+        '<h2 class="key-title" id="key-title">Kunci identitas</h2>' +
+        '<p class="key-text" id="key-text"></p>' +
+        '<form class="key-form" id="key-form" novalidate>' +
+        '<textarea class="key-input" id="key-input" rows="1" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Kata kunci" aria-label="Kata kunci"></textarea>' +
+        '<p class="key-hint" id="key-hint" role="status"></p>' +
+        '<div class="key-actions">' +
+        '<button class="key-submit" id="key-submit" type="submit">Buka</button>' +
+        '<button class="key-cancel" id="key-cancel" type="button">Batal</button>' +
+        "</div>" +
+        "</form>" +
+        '<div class="key-blocked" id="key-blocked" hidden>' +
+        '<p class="key-blocked-text" id="key-blocked-text"></p>' +
+        '<a class="key-report" id="key-report" href="mailto:jirankun@proton.me">Lapor</a>' +
+        "</div>" +
+        "</section>" +
         "</div>" +
         '<div class="settings-backdrop" hidden>' +
         '<section class="settings-popup" role="dialog" aria-modal="true" aria-label="Pengaturan">' +
@@ -97,7 +117,7 @@
         '<span class="ic ic-reset random-rest"></span>' +
         "</div>" +
         '<p class="random-text" id="random-text">Mencari ayat...</p>' +
-        '<div class="random-actions" id="random-actions" hidden>' +
+        '<div class="random-actions" id="random-actions">' +
         '<button class="random-open" id="random-open" type="button">Buka</button>' +
         '<button class="random-again" id="random-again" type="button">Acak lagi</button>' +
         "</div>" +
@@ -146,7 +166,6 @@
     const randomClose = layer.querySelector("#random-close");
     const randomSpinner = layer.querySelector("#random-spinner");
     const randomText = layer.querySelector("#random-text");
-    const randomActions = layer.querySelector("#random-actions");
     const randomOpen = layer.querySelector("#random-open");
     const randomAgain = layer.querySelector("#random-again");
     const accountSigned = layer.querySelector("#account-signed");
@@ -157,6 +176,17 @@
     const accountLogout = layer.querySelector("#account-logout");
     const accountHint = layer.querySelector("#account-hint");
     const accountWarning = layer.querySelector("#account-warning");
+    const keyBackdrop = layer.querySelector("#key-backdrop");
+    const keyTitle = layer.querySelector("#key-title");
+    const keyText = layer.querySelector("#key-text");
+    const keyForm = layer.querySelector("#key-form");
+    const keyInput = layer.querySelector("#key-input");
+    const keyHint = layer.querySelector("#key-hint");
+    const keySubmit = layer.querySelector("#key-submit");
+    const keyCancel = layer.querySelector("#key-cancel");
+    const keyBlocked = layer.querySelector("#key-blocked");
+    const keyBlockedText = layer.querySelector("#key-blocked-text");
+    const keyReport = layer.querySelector("#key-report");
     const modeButtons = layer.querySelectorAll(".mode-option");
 
     const sizeFields = {
@@ -176,15 +206,6 @@
         blurArab: true,
         blurTranslation: true,
     };
-
-    function escapeHtml(value) {
-        return String(value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
 
     function clamp(value, min, max, fallback) {
         const number = Number(value);
@@ -374,6 +395,168 @@
         return isEmail;
     }
 
+    const REPORT_EMAIL = "jirankun@proton.me";
+    let keyMode = "unlock";
+    let keyName = "";
+
+    function formatBlockedAt(value) {
+        const time = Date.parse(String(value || ""));
+        if (!time) {
+            return "waktu tidak tercatat";
+        }
+        try {
+            return new Date(time).toLocaleString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+        } catch (error) {
+            return "waktu tidak tercatat";
+        }
+    }
+
+    function growKeyInput() {
+        keyInput.style.height = "auto";
+        keyInput.style.height = Math.min(132, keyInput.scrollHeight || 0) + "px";
+    }
+
+    function openKeyPrompt(mode, name) {
+        keyMode = mode;
+        keyName = name;
+        keyBackdrop.hidden = false;
+        keyForm.hidden = false;
+        keyBlocked.hidden = true;
+        keyInput.value = "";
+        keyHint.textContent = "";
+        if (mode === "create") {
+            keyTitle.textContent = "Buat kunci identitas";
+            keyText.textContent =
+                'Identitas "' +
+                name +
+                '" belum dikunci. Buat kata kunci 10–20 karakter agar hanya kamu yang bisa mengubah data ini.';
+            keyInput.placeholder = "Kata kunci baru (10–20 karakter)";
+            keySubmit.textContent = "Simpan kunci";
+        } else {
+            keyTitle.textContent = "Identitas sudah dimiliki";
+            keyText.textContent = 'Identitas "' + name + '" sudah dimiliki. Verifikasi jika ini Anda.';
+            keyInput.placeholder = "Kata kunci identitas";
+            keySubmit.textContent = "Buka";
+        }
+        keySubmit.disabled = false;
+        growKeyInput();
+        window.setTimeout(function () {
+            keyInput.focus();
+        }, 0);
+    }
+
+    function openBlocked(name, blockedAt) {
+        keyMode = "unlock";
+        keyName = name;
+        keyBackdrop.hidden = false;
+        keyForm.hidden = true;
+        keyBlocked.hidden = false;
+        keyBlockedText.textContent =
+            'Identitas "' +
+            name +
+            '" sudah di blokir pada "' +
+            formatBlockedAt(blockedAt) +
+            '" dikarenakan percobaan 5 kali berulang, silahkan Lapor ke admin.';
+        keyReport.href =
+            "mailto:" +
+            REPORT_EMAIL +
+            "?subject=" +
+            encodeURIComponent("Lapor Blokir Identitas") +
+            "&body=" +
+            encodeURIComponent("Nama Identitas : " + name + "\n\nPermintaan : ");
+        window.setTimeout(function () {
+            keyReport.focus();
+        }, 0);
+    }
+
+    function closeKeyPrompt() {
+        keyBackdrop.hidden = true;
+        keyInput.value = "";
+        keyHint.textContent = "";
+        growKeyInput();
+    }
+
+    function cancelKeyPrompt() {
+        const wasCreate = keyMode === "create";
+        closeKeyPrompt();
+        if (wasCreate && window.QuranAccount) {
+            Promise.resolve(window.QuranAccount.logout()).then(function (done) {
+                if (done !== false) {
+                    accountHint.textContent = "Kunci belum dibuat. Identitas tidak dipakai.";
+                }
+                syncAccountUI();
+            });
+        }
+    }
+
+    keyInput.addEventListener("input", function () {
+        growKeyInput();
+        if (keyHint.textContent) {
+            keyHint.textContent = "";
+        }
+    });
+
+    keyForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!window.QuranAccount) {
+            return;
+        }
+        const secret = keyInput.value.trim();
+        if (secret.length < 10) {
+            keyHint.textContent = "Kata kunci minimal 10 karakter.";
+            keyInput.focus();
+            return;
+        }
+        if (secret.length > 20) {
+            keyHint.textContent = "Kata kunci maksimal 20 karakter.";
+            keyInput.focus();
+            return;
+        }
+        keySubmit.disabled = true;
+        keySubmit.textContent = "Memeriksa...";
+        const action =
+            keyMode === "create"
+                ? window.QuranAccount.setKey(secret)
+                : window.QuranAccount.unlock(keyName, secret);
+        Promise.resolve(action)
+            .then(function () {
+                closeKeyPrompt();
+                syncAccountUI();
+                accountHint.classList.remove("is-error");
+                accountHint.textContent =
+                    keyMode === "create"
+                        ? "Kunci identitas tersimpan."
+                        : "Masuk sebagai " + keyName + ".";
+            })
+            .catch(function (error) {
+                const data = error && error.data ? error.data : {};
+                if (data.blocked) {
+                    openBlocked(keyName, data.blockedAt);
+                    return;
+                }
+                keyInput.value = "";
+                growKeyInput();
+                if (keyMode === "unlock" && typeof data.attemptsLeft === "number") {
+                    keyHint.textContent = "Tersisa " + data.attemptsLeft + " percobaan.";
+                } else {
+                    keyHint.textContent = (error && error.message) || "Gagal. Coba lagi.";
+                }
+                keyInput.focus();
+            })
+            .finally(function () {
+                keySubmit.disabled = false;
+                keySubmit.textContent = keyMode === "create" ? "Simpan kunci" : "Buka";
+            });
+    });
+
+    keyCancel.addEventListener("click", cancelKeyPrompt);
+
     function syncAccountUI() {
         const account = window.QuranAccount;
         const name = account ? account.getName() : "";
@@ -484,10 +667,15 @@
         randomFinish = 0;
     }
 
+    function setRandomButtonsDisabled(disabled) {
+        randomOpen.disabled = disabled;
+        randomAgain.disabled = disabled;
+    }
+
     function startRandom() {
         clearRandomTimers();
         randomTarget = randomPick();
-        randomActions.hidden = true;
+        setRandomButtonsDisabled(true);
         randomSpinner.classList.remove("is-done");
         randomSpinner.classList.add("is-spinning");
         randomText.textContent = "Mencari ayat...";
@@ -499,7 +687,7 @@
             randomSpinner.classList.remove("is-spinning");
             randomSpinner.classList.add("is-done");
             randomText.textContent = randomLabel(randomTarget);
-            randomActions.hidden = false;
+            setRandomButtonsDisabled(false);
         }, 1400);
     }
 
@@ -518,16 +706,18 @@
         menuButton.focus();
     }
 
+    function currentReaderSurah() {
+        return Number(new URLSearchParams(window.location.search).get("surah"));
+    }
+
     function openRandomTarget() {
         if (!randomTarget) {
             return;
         }
         const target = randomTarget;
-        const isReader = Boolean(document.getElementById("reader"));
-        const currentSurah = Number(new URLSearchParams(window.location.search).get("surah"));
         if (
             isReader &&
-            currentSurah === target.surah &&
+            currentReaderSurah() === target.surah &&
             typeof Quran.focusAyah === "function" &&
             Quran.focusAyah(target.ayah)
         ) {
@@ -731,9 +921,7 @@
 
     function openSearchTarget(surah, ayah) {
         closeSearch();
-        const isReader = Boolean(document.getElementById("reader"));
-        const currentSurah = Number(new URLSearchParams(window.location.search).get("surah"));
-        if (isReader && currentSurah === surah) {
+        if (isReader && currentReaderSurah() === surah) {
             if (!ayah) {
                 window.scrollTo(0, 0);
                 window.history.pushState(null, "", "?surah=" + surah);
@@ -830,13 +1018,28 @@
         accountHint.classList.remove("is-error");
         accountHint.textContent = "Memeriksa identitas...";
         window.QuranAccount.identify(name)
-            .then(function (state) {
+            .then(function (result) {
                 accountInput.value = "";
                 updateAccountWarning();
                 syncAccountUI();
-                accountHint.textContent = "Masuk sebagai " + state.name + ".";
+                if (result && result.status === "locked") {
+                    accountHint.textContent = "Identitas dikunci. Masukkan kata kunci.";
+                    openKeyPrompt("unlock", result.name || name);
+                    return;
+                }
+                accountHint.textContent = "Masuk sebagai " + result.name + ".";
+                if (result && result.needsKey) {
+                    openKeyPrompt("create", result.name || name);
+                }
             })
             .catch(function (error) {
+                const data = error && error.data ? error.data : {};
+                if (data.blocked) {
+                    accountHint.classList.remove("is-error");
+                    accountHint.textContent = "Identitas diblokir.";
+                    openBlocked(name, data.blockedAt);
+                    return;
+                }
                 accountHint.classList.add("is-error");
                 accountHint.textContent =
                     error && error.message ? error.message : "Gagal masuk. Coba lagi.";
@@ -979,6 +1182,9 @@
         if (event.target === sizeBackdrop) {
             closeSize();
         }
+        if (event.target === keyBackdrop) {
+            cancelKeyPrompt();
+        }
         const eye = event.target.closest(".eye-button");
         if (eye) {
             const block = eye.closest(".ayah");
@@ -994,7 +1200,9 @@
         if (event.key !== "Escape") {
             return;
         }
-        if (!sizeBackdrop.hidden) {
+        if (!keyBackdrop.hidden) {
+            cancelKeyPrompt();
+        } else if (!sizeBackdrop.hidden) {
             closeSize();
         } else if (!searchBackdrop.hidden) {
             closeSearch();

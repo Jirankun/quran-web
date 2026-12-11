@@ -3,3 +3,6 @@
 
 /data/ayat/*
   Cache-Control: public, max-age=31536000, immutable
+
+/data/tafsir/*
+  Cache-Control: public, max-age=31536000, immutable

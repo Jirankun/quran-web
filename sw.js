@@ -1,4 +1,5 @@
-const CACHE = "quran-pwa-v2";
+const CACHE = "quran-pwa-v7";
+const CDN_ORIGIN = "https://cdn.zhyllanfyllah.my.id";
 const CORE = [
     "/",
     "/index.html",
@@ -21,7 +22,10 @@ const CORE = [
     "/assets/surah-reader.js",
     "/assets/pwa.js",
     "/assets/logo.png",
-    "/assets/brand.png",
+    "/assets/brand.webp",
+    "/assets/icons/favicon.ico",
+    "/assets/icons/favicon-16.png",
+    "/assets/icons/favicon-32.png",
     "/assets/fonts/ScheherazadeNew-Regular.ttf",
     "/assets/icons/app-192.png",
     "/assets/icons/app-512.png",
@@ -29,8 +33,11 @@ const CORE = [
     "/assets/icons/apple-touch-icon.png",
 ];
 
+// Harus sama dengan DATA_VERSION di assets/surah-reader.js.
+const DATA_VERSION = "2";
+
 const SURAH_DATA = Array.from({ length: 114 }, function (_, index) {
-    return "/data/ayat/" + (index + 1) + ".json";
+    return "/data/ayat/" + (index + 1) + ".json?v=" + DATA_VERSION;
 });
 
 const EXTERNAL = [
@@ -65,9 +72,15 @@ const EXTERNAL = [
 async function createCache() {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE);
+    const batches = [];
     for (let index = 0; index < SURAH_DATA.length; index += 12) {
-        await cache.addAll(SURAH_DATA.slice(index, index + 12));
+        batches.push(SURAH_DATA.slice(index, index + 12));
     }
+    await Promise.all(
+        batches.map(function (batch) {
+            return cache.addAll(batch);
+        }),
+    );
     await Promise.all(
         EXTERNAL.map(function (url) {
             return cache.add(url).catch(function () {
@@ -86,8 +99,11 @@ async function cacheFirst(request) {
     try {
         const response = await fetch(request);
         if (response && (response.ok || response.type === "opaque")) {
-            const cache = await caches.open(CACHE);
-            cache.put(request, response.clone());
+            const cacheControl = response.headers.get("Cache-Control") || "";
+            if (!/no-store/i.test(cacheControl)) {
+                const cache = await caches.open(CACHE);
+                cache.put(request, response.clone());
+            }
         }
         return response;
     } catch (error) {
@@ -133,7 +149,20 @@ self.addEventListener("fetch", function (event) {
     if (event.request.method !== "GET") {
         return;
     }
-    if (!event.request.url.startsWith("http://") && !event.request.url.startsWith("https://")) {
+    let url;
+    try {
+        url = new URL(event.request.url);
+    } catch (error) {
+        return;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+        return;
+    }
+    // Hanya aset aplikasi dan CDN yang boleh masuk cache. Lalu lintas API
+    // (mis. /state, /identify) harus selalu langsung ke jaringan: kalau
+    // di-cache, perubahan online seperti hapus bookmark akan dikembalikan
+    // oleh salinan lama dan seolah-olah tidak ada perubahan.
+    if (url.origin !== self.location.origin && url.origin !== CDN_ORIGIN) {
         return;
     }
     event.respondWith(cacheFirst(event.request));
